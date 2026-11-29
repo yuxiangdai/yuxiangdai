@@ -26,5 +26,7 @@ Guidance for coding agents working in this repository.
 - If a command cannot run due to environment limits, report that clearly.
 
 ## Documentation
-- Update `README.md` when user-facing behavior, commands, or architecture changes.
+- `README.md` is a public profile. Edit it only when the user explicitly requests a README change; other website or code changes do not authorize README edits.
+- Do not add implementation notes, task summaries, change logs, internal details, or personal information to `README.md` as part of routine work. Report changes in the chat instead.
+- Before finishing, check the diff and ensure `README.md` is unchanged unless its edit was explicitly requested.
 - Keep comments and docs concise and practical.
