@@ -316,14 +316,6 @@ const IndexPage = ({ data }) => {
           name="description"
           content="Photography and writing by Yuxiang Dai."
         />
-        <link
-          rel="preload"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-          href="/fonts/inter-400-latin.woff2"
-        />
-        <link rel="preload" as="image" href="/images/home/alpine.webp" />
       </Helmet>
       <PageShell>
         <AlpineBackground />
@@ -343,28 +335,33 @@ const IndexPage = ({ data }) => {
                 'ridge',
                 data.landscape,
                 'Warm evening light on a mountain ridge, alpine lake, and evergreen forest in Garibaldi Provincial Park.',
+                '(max-width: 760px) 53vw, min(37vw, 40.7svh)',
               ],
               [
                 'tree',
                 data.tree,
                 'A tall evergreen silhouetted against a blue sky and a small moon.',
+                '(max-width: 760px) 36vw, min(22vw, 24.2svh)',
               ],
               [
                 'sunset',
                 data.sunset,
                 'A crescent moon above a volcanic lake and mountain ridges at sunset.',
+                '(max-width: 760px) 36vw, min(22vw, 24.2svh)',
               ],
               [
                 'tusk',
                 data.blackTusk,
                 'Black Tusk above alpine lakes and mountain ridges in Garibaldi Provincial Park.',
+                '(max-width: 760px) 40vw, min(34vw, 37.4svh)',
               ],
               [
                 'forest',
                 data.forest,
                 'Layers of evergreen forest and mountain ridges beneath a peach evening sky in Garibaldi Provincial Park.',
+                '(max-width: 760px) 56vw, min(38vw, 41.8svh)',
               ],
-            ].map(([position, photo, alt]) => (
+            ].map(([position, photo, alt, sizes]) => (
               <figure key={position} className={position}>
                 <Link
                   to={`/photos?photo=${encodeURIComponent(
@@ -375,7 +372,7 @@ const IndexPage = ({ data }) => {
                     image={getImage(photo)}
                     alt={alt}
                     loading="eager"
-                    sizes="(max-width: 760px) 90vw, 55vw"
+                    sizes={sizes}
                     objectFit="contain"
                   />
                 </Link>
@@ -440,7 +437,7 @@ export const query = graphql`
       childImageSharp {
         gatsbyImageData(
           layout: CONSTRAINED
-          width: 1600
+          width: 800
           quality: 90
           placeholder: DOMINANT_COLOR
           formats: [AUTO, WEBP, AVIF]

@@ -10,7 +10,7 @@
   font-family: 'Inter';
   font-style: normal;
   font-weight: 400;
-  font-display: block;
+  font-display: swap;
   src: local('Inter'), url('/fonts/inter-400-latin.woff2') format('woff2');
 }
 
@@ -18,7 +18,7 @@
   font-family: 'Inter';
   font-style: normal;
   font-weight: 500;
-  font-display: block;
+  font-display: swap;
   src: local('Inter'), url('/fonts/inter-400-latin.woff2') format('woff2');
 }
 
@@ -26,7 +26,7 @@
   font-family: 'Inter';
   font-style: normal;
   font-weight: 600;
-  font-display: block;
+  font-display: swap;
   src: local('Inter'), url('/fonts/inter-400-latin.woff2') format('woff2');
 }
 
@@ -34,7 +34,7 @@
   font-family: 'Inter';
   font-style: normal;
   font-weight: 700;
-  font-display: block;
+  font-display: swap;
   src: local('Inter'), url('/fonts/inter-400-latin.woff2') format('woff2');
 }
 
@@ -42,7 +42,7 @@
   font-family: 'Crimson Text';
   font-style: normal;
   font-weight: 400;
-  font-display: block;
+  font-display: swap;
   src: local('Crimson Text'),
     url('/fonts/crimson-text-400-latin.woff2') format('woff2');
 }
@@ -51,7 +51,7 @@
   font-family: 'Crimson Text';
   font-style: normal;
   font-weight: 600;
-  font-display: block;
+  font-display: swap;
   src: local('Crimson Text'),
     url('/fonts/crimson-text-600-latin.woff2') format('woff2');
 }
@@ -60,7 +60,7 @@
   font-family: 'Crimson Text';
   font-style: normal;
   font-weight: 700;
-  font-display: block;
+  font-display: swap;
   src: local('Crimson Text'),
     url('/fonts/crimson-text-700-latin.woff2') format('woff2');
 }

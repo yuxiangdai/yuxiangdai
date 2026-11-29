@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import styled from 'styled-components'
+import styled, { keyframes } from 'styled-components'
 
 import Layout from '../components/layout'
 import photoIds from '../utils/photo-ids'
@@ -7,6 +7,40 @@ import { GatsbyImage, getImage } from 'gatsby-plugin-image'
 import { graphql } from 'gatsby'
 
 const crimsonTextSemibold = "'Crimson Text', Georgia, 'Times New Roman', serif"
+const AUTO_ADVANCE_DELAY = 5000
+const MANUAL_PAUSE_DELAY = 8000
+
+const photos = [
+  {
+    key: 'image1',
+    caption:
+      'the black tusk, garibaldi provincial park, british columbia, canada',
+  },
+  {
+    key: 'image3',
+    caption: 'garibaldi provincial park, british columbia, canada',
+  },
+  {
+    key: 'image4',
+    caption: 'garibaldi provincial park, british columbia, canada',
+  },
+  {
+    key: 'image2',
+    caption:
+      'university of british columbia, vancouver, british columbia, canada',
+  },
+  { key: 'image5', caption: 'lands end trail, san francisco, california' },
+  { key: 'image6', caption: 'bay bridge, san francisco, california' },
+  {
+    key: 'image8',
+    caption: 'moonrise over crater lake national park, oregon',
+  },
+]
+
+const countdown = keyframes`
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+`
 
 const PhotosPageWrapper = styled.div`
   background: #0a0a0a;
@@ -124,7 +158,7 @@ const CountdownContainer = styled.div`
   padding: 0.5rem 0.8rem;
   border-radius: 20px;
   backdrop-filter: blur(8px);
-  opacity: ${(props) => (props.isVisible ? 0.8 : 0)};
+  opacity: ${(props) => (props.$isVisible ? 0.8 : 0)};
   transition: opacity 0.3s ease;
 `
 
@@ -141,8 +175,8 @@ const CountdownProgress = styled.div`
   height: 100%;
   background: rgba(255, 255, 255, 0.8);
   border-radius: 2px;
-  width: ${(props) => props.progress}%;
-  transition: width 0.1s linear;
+  transform-origin: left;
+  animation: ${countdown} ${AUTO_ADVANCE_DELAY}ms linear forwards;
 `
 
 const CountdownText = styled.span`
@@ -156,37 +190,11 @@ const CountdownText = styled.span`
 
 export default function PhotosPage({ data, location }) {
   const galleryRef = React.useRef(null)
+  const resumeTimerRef = React.useRef(null)
   const [isReady, setIsReady] = useState(false)
   const [isAutoScrolling, setIsAutoScrolling] = useState(true)
   const [isPaused, setIsPaused] = useState(false)
-  const [countdownProgress, setCountdownProgress] = useState(0)
-
-  const photos = [
-    {
-      key: 'image1',
-      caption:
-        'the black tusk, garibaldi provincial park, british columbia, canada',
-    },
-    {
-      key: 'image3',
-      caption: 'garibaldi provincial park, british columbia, canada',
-    },
-    {
-      key: 'image4',
-      caption: 'garibaldi provincial park, british columbia, canada',
-    },
-    {
-      key: 'image2',
-      caption:
-        'university of british columbia, vancouver, british columbia, canada',
-    },
-    { key: 'image5', caption: 'lands end trail, san francisco, california' },
-    { key: 'image6', caption: 'bay bridge, san francisco, california' },
-    {
-      key: 'image8',
-      caption: 'moonrise over crater lake national park, oregon',
-    },
-  ]
+  const [isPageVisible, setIsPageVisible] = useState(true)
 
   const requestedPhoto = new URLSearchParams(location?.search || '').get(
     'photo'
@@ -208,11 +216,21 @@ export default function PhotosPage({ data, location }) {
       behavior: 'instant',
     })
     setCurrentIndex(initialIndex)
-    setCountdownProgress(0)
     setIsReady(true)
   }, [initialIndex])
 
-  const scrollToImage = (index) => {
+  React.useEffect(() => {
+    const updateVisibility = () => setIsPageVisible(!document.hidden)
+    updateVisibility()
+    document.addEventListener('visibilitychange', updateVisibility)
+
+    return () => {
+      document.removeEventListener('visibilitychange', updateVisibility)
+      clearTimeout(resumeTimerRef.current)
+    }
+  }, [])
+
+  const scrollToImage = React.useCallback((index) => {
     const container = galleryRef.current
     if (container) {
       container.scrollTo({
@@ -220,65 +238,53 @@ export default function PhotosPage({ data, location }) {
         behavior: 'smooth',
       })
     }
-  }
+  }, [])
 
-  const navigatePrev = () => {
+  const navigatePrev = React.useCallback(() => {
     if (currentIndex > 0) {
       const newIndex = currentIndex - 1
       setCurrentIndex(newIndex)
       scrollToImage(newIndex)
     }
-  }
+  }, [currentIndex, scrollToImage])
 
-  const navigateNext = () => {
+  const navigateNext = React.useCallback(() => {
     const newIndex = currentIndex < photos.length - 1 ? currentIndex + 1 : 0
     setCurrentIndex(newIndex)
     scrollToImage(newIndex)
-  }
+  }, [currentIndex, scrollToImage])
 
-  const pauseAutoScroll = () => {
+  const pauseAutoScroll = React.useCallback(() => {
+    clearTimeout(resumeTimerRef.current)
     setIsPaused(true)
-    setCountdownProgress(0)
-    setTimeout(() => setIsPaused(false), 8000) // Resume after 8 seconds of inactivity
-  }
+    resumeTimerRef.current = setTimeout(
+      () => setIsPaused(false),
+      MANUAL_PAUSE_DELAY
+    )
+  }, [])
 
-  const handleManualNavigation = (direction) => {
-    pauseAutoScroll()
-    if (direction === 'prev') {
-      navigatePrev()
-    } else {
-      navigateNext()
-    }
-  }
-
-  // Auto-scroll timer effect
-  React.useEffect(() => {
-    if (!isAutoScrolling || isPaused) {
-      setCountdownProgress(0)
-      return
-    }
-
-    const duration = 5000 // 5 seconds
-    const interval = 50 // Update every 50ms for smooth animation
-    let elapsed = 0
-
-    const timer = setInterval(() => {
-      elapsed += interval
-      const progress = (elapsed / duration) * 100
-      setCountdownProgress(progress)
-
-      if (elapsed >= duration) {
+  const handleManualNavigation = React.useCallback(
+    (direction) => {
+      pauseAutoScroll()
+      if (direction === 'prev') {
+        navigatePrev()
+      } else {
         navigateNext()
-        setCountdownProgress(0)
-        elapsed = 0
       }
-    }, interval)
+    },
+    [pauseAutoScroll, navigatePrev, navigateNext]
+  )
 
-    return () => {
-      clearInterval(timer)
-      setCountdownProgress(0)
-    }
-  }, [currentIndex, isAutoScrolling, isPaused])
+  const shouldAutoScroll =
+    isReady && isAutoScrolling && !isPaused && isPageVisible
+
+  // CSS animates the countdown; React only updates when the slide changes.
+  React.useEffect(() => {
+    if (!shouldAutoScroll) return
+
+    const timer = setTimeout(navigateNext, AUTO_ADVANCE_DELAY)
+    return () => clearTimeout(timer)
+  }, [shouldAutoScroll, navigateNext])
 
   // Handle keyboard navigation
   React.useEffect(() => {
@@ -291,7 +297,7 @@ export default function PhotosPage({ data, location }) {
       }
       if (e.key === ' ') {
         e.preventDefault()
-        setIsAutoScrolling(!isAutoScrolling)
+        setIsAutoScrolling((running) => !running)
       }
     }
 
@@ -300,7 +306,7 @@ export default function PhotosPage({ data, location }) {
     return () => {
       document.removeEventListener('keydown', handleKeydown)
     }
-  }, [currentIndex, isAutoScrolling])
+  }, [handleManualNavigation])
 
   return (
     <PhotosPageWrapper>
@@ -341,10 +347,10 @@ export default function PhotosPage({ data, location }) {
           →
         </NavigationButton>
 
-        <CountdownContainer isVisible={isAutoScrolling && !isPaused}>
+        <CountdownContainer $isVisible={shouldAutoScroll}>
           <CountdownText>next</CountdownText>
           <CountdownBar>
-            <CountdownProgress progress={countdownProgress} />
+            {shouldAutoScroll && <CountdownProgress key={currentIndex} />}
           </CountdownBar>
         </CountdownContainer>
       </Layout>

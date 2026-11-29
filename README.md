@@ -36,3 +36,14 @@ the previous homepage; résumé access remains separate at `/resume/`.
 
 The attention article uses the same alpine palette with a fixed scenic backdrop,
 a dark reading surface, and an Inter title. Article text, math, and figures are preserved.
+
+### Performance
+
+Homepage photo size hints follow the mobile and desktop print widths, including
+the desktop composition's height limit. Keep these hints in sync with `PhotoWall`
+when changing its layout. Full-size gallery images are generated separately.
+
+Fonts use `font-display: swap` so text remains visible while they load; only the
+regular Inter and Crimson Text fonts are preloaded. The gallery countdown animates
+in CSS, advances every five seconds, and stops while its tab is hidden. Manual
+navigation restarts an eight-second pause before the countdown resumes.

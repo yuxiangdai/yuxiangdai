@@ -23,13 +23,5 @@ exports.onRenderBody = ({ setHeadComponents }) => {
       as: 'font',
       type: 'font/woff2',
     }),
-    React.createElement('link', {
-      key: 'preload-crimson-600',
-      crossOrigin: 'anonymous',
-      rel: 'preload',
-      href: '/fonts/crimson-text-600-latin.woff2',
-      as: 'font',
-      type: 'font/woff2',
-    }),
   ])
 }
