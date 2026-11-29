@@ -27,7 +27,7 @@ module.exports = {
         background_color: '#090909',
         theme_color: '#090909',
         display: 'minimal-ui',
-        icon: 'src/images/favicon-32x32.png',
+        icon: 'src/images/favicon.svg',
       },
     },
   ],
