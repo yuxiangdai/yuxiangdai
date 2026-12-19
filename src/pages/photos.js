@@ -1,16 +1,15 @@
 import React, { useState } from 'react'
-import styled from 'styled-components'
+import styled, { keyframes } from 'styled-components'
 
 import Layout from '../components/layout'
+import Photograph from '../components/photograph'
 import photoIds from '../utils/photo-ids'
-import { GatsbyImage, getImage } from 'gatsby-plugin-image'
 import { graphql } from 'gatsby'
-
-const crimsonTextSemibold = "'Crimson Text', Georgia, 'Times New Roman', serif"
 
 const PhotosPageWrapper = styled.div`
   background: #0a0a0a;
-  min-height: 100vh;
+  font-family: 'Crimson Text', Georgia, 'Times New Roman', serif;
+  min-height: 100svh;
   overflow: hidden;
   position: relative;
 `
@@ -20,8 +19,7 @@ const GalleryContainer = styled.div`
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
-  height: 100vh;
+  height: 100dvh;
   width: 100vw;
   position: relative;
   z-index: 1;
@@ -37,7 +35,7 @@ const GalleryContainer = styled.div`
 const ImageSlide = styled.div`
   flex: none;
   width: 100vw;
-  height: 100vh;
+  height: 100%;
   scroll-snap-align: start;
   display: flex;
   align-items: center;
@@ -46,30 +44,21 @@ const ImageSlide = styled.div`
   padding: 2rem 2rem 4.5rem;
   overflow: hidden;
 
-  /* Ensure the container doesn't constrain child images */
-  & > * {
-    flex-shrink: 0;
+  picture {
+    min-width: 0;
+    width: min(94vw, 1800px);
+    height: 100%;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: center / contain no-repeat;
   }
 
   @media (max-width: 700px) {
     padding: 1rem 1rem 4.75rem;
-  }
-`
-
-const StyledImage = styled(GatsbyImage)`
-  max-width: min(94vw, 1800px) !important;
-  max-height: calc(100vh - 6.5rem) !important;
-  width: auto !important;
-  height: auto !important;
-
-  img {
-    object-fit: contain !important;
-    object-position: center !important;
-  }
-
-  @media (max-width: 700px) {
-    max-width: calc(100vw - 2rem) !important;
-    max-height: calc(100vh - 6rem) !important;
   }
 `
 
@@ -78,11 +67,16 @@ const Caption = styled.div`
   bottom: 3rem;
   left: 3rem;
   color: rgba(255, 255, 255, 0.8);
-  font-family: ${crimsonTextSemibold};
   font-size: 0.8rem;
   font-weight: 400;
   letter-spacing: 0.05em;
   text-transform: lowercase;
+  @media (max-width: 700px) {
+    left: 1rem;
+    right: 7.5rem;
+    bottom: 1rem;
+    line-height: 1.3;
+  }
 `
 
 const NavigationButton = styled.button`
@@ -101,7 +95,10 @@ const NavigationButton = styled.button`
   align-items: center;
   justify-content: center;
   opacity: 0.7;
-  transition: all 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    background 0.2s ease;
+  font-family: system-ui, sans-serif;
   font-size: 18px;
 
   &:hover {
@@ -109,7 +106,7 @@ const NavigationButton = styled.button`
     background: rgba(0, 0, 0, 0.8);
   }
 
-  ${(props) => (props.direction === 'prev' ? 'left: 2rem;' : 'right: 2rem;')}
+  ${(props) => (props.$direction === 'prev' ? 'left: 2rem;' : 'right: 2rem;')}
 `
 
 const CountdownContainer = styled.div`
@@ -124,8 +121,12 @@ const CountdownContainer = styled.div`
   padding: 0.5rem 0.8rem;
   border-radius: 20px;
   backdrop-filter: blur(8px);
-  opacity: ${(props) => (props.isVisible ? 0.8 : 0)};
+  opacity: ${(props) => (props.$isVisible ? 0.8 : 0)};
   transition: opacity 0.3s ease;
+  @media (max-width: 700px) {
+    right: 1rem;
+    bottom: 1rem;
+  }
 `
 
 const CountdownBar = styled.div`
@@ -137,56 +138,91 @@ const CountdownBar = styled.div`
   position: relative;
 `
 
+const fill = keyframes`
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+`
+
 const CountdownProgress = styled.div`
   height: 100%;
   background: rgba(255, 255, 255, 0.8);
   border-radius: 2px;
-  width: ${(props) => props.progress}%;
-  transition: width 0.1s linear;
+  transform-origin: left;
+  animation: ${fill} 5s linear forwards;
 `
 
 const CountdownText = styled.span`
   color: rgba(255, 255, 255, 0.8);
-  font-family: ${crimsonTextSemibold};
   font-size: 0.7rem;
   font-weight: 400;
   letter-spacing: 0.05em;
   text-transform: lowercase;
 `
 
+const photos = [
+  {
+    key: 'image1',
+    caption:
+      'the black tusk, garibaldi provincial park, british columbia, canada',
+  },
+  {
+    key: 'image3',
+    caption: 'garibaldi provincial park, british columbia, canada',
+  },
+  {
+    key: 'image4',
+    caption: 'garibaldi provincial park, british columbia, canada',
+  },
+  {
+    key: 'image2',
+    caption:
+      'university of british columbia, vancouver, british columbia, canada',
+  },
+  { key: 'image5', caption: 'lands end trail, san francisco, california' },
+  { key: 'image6', caption: 'bay bridge, san francisco, california' },
+  {
+    key: 'image8',
+    caption: 'moonrise over crater lake national park, oregon',
+  },
+]
+
+const sizesFor = ({ width, height }) => {
+  const ratio = width / height
+  return `(max-width: 700px) min(calc(100vw - 2rem), calc((100vh - 5.75rem) * ${ratio})), min(94vw, 1800px, calc((100vh - 6.5rem) * ${ratio}))`
+}
+
+// The gallery has one static HTML file, including for ?photo= links.
+// Start just the requested photo in parallel with Gatsby's scripts.
+export const Head = ({ data }) => {
+  const sources = photos.map(({ key }) => {
+    const { relativePath, childImageSharp } = data[key]
+    const image = childImageSharp.gatsbyImageData
+    const avif = image.images.sources.find(({ type }) => type === 'image/avif')
+    return [photoIds[relativePath], avif.srcSet, sizesFor(image)]
+  })
+  return (
+    <script>{`(() => {
+      const photos = ${JSON.stringify(sources).replace(/</g, '\\u003c')}
+      const id = new URLSearchParams(location.search).get('photo')
+      const [, srcset, sizes] = photos.find(([key]) => key === id) || photos[0]
+      const link = document.createElement('link')
+      link.rel = 'preload'
+      link.as = 'image'
+      link.type = 'image/avif'
+      link.imageSrcset = srcset
+      link.imageSizes = sizes
+      document.head.appendChild(link)
+    })()`}</script>
+  )
+}
+
 export default function PhotosPage({ data, location }) {
   const galleryRef = React.useRef(null)
   const [isReady, setIsReady] = useState(false)
   const [isAutoScrolling, setIsAutoScrolling] = useState(true)
   const [isPaused, setIsPaused] = useState(false)
-  const [countdownProgress, setCountdownProgress] = useState(0)
-
-  const photos = [
-    {
-      key: 'image1',
-      caption:
-        'the black tusk, garibaldi provincial park, british columbia, canada',
-    },
-    {
-      key: 'image3',
-      caption: 'garibaldi provincial park, british columbia, canada',
-    },
-    {
-      key: 'image4',
-      caption: 'garibaldi provincial park, british columbia, canada',
-    },
-    {
-      key: 'image2',
-      caption:
-        'university of british columbia, vancouver, british columbia, canada',
-    },
-    { key: 'image5', caption: 'lands end trail, san francisco, california' },
-    { key: 'image6', caption: 'bay bridge, san francisco, california' },
-    {
-      key: 'image8',
-      caption: 'moonrise over crater lake national park, oregon',
-    },
-  ]
+  const [loaded, setLoaded] = useState({})
+  const resumeTimer = React.useRef(null)
 
   const requestedPhoto = new URLSearchParams(location?.search || '').get(
     'photo'
@@ -208,77 +244,43 @@ export default function PhotosPage({ data, location }) {
       behavior: 'instant',
     })
     setCurrentIndex(initialIndex)
-    setCountdownProgress(0)
     setIsReady(true)
   }, [initialIndex])
 
+  React.useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setIsAutoScrolling(false)
+    }
+    return () => clearTimeout(resumeTimer.current)
+  }, [])
+
   const scrollToImage = (index) => {
     const container = galleryRef.current
-    if (container) {
-      container.scrollTo({
-        left: index * container.clientWidth,
-        behavior: 'smooth',
-      })
-    }
+    if (!container) return
+    const instant =
+      Math.abs(currentIndex - index) > 1 ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    container.scrollTo({
+      left: index * container.clientWidth,
+      behavior: instant ? 'instant' : 'smooth',
+    })
   }
 
-  const navigatePrev = () => {
-    if (currentIndex > 0) {
-      const newIndex = currentIndex - 1
-      setCurrentIndex(newIndex)
-      scrollToImage(newIndex)
-    }
-  }
-
-  const navigateNext = () => {
-    const newIndex = currentIndex < photos.length - 1 ? currentIndex + 1 : 0
-    setCurrentIndex(newIndex)
-    scrollToImage(newIndex)
-  }
+  const nextIndex = (currentIndex + 1) % photos.length
+  const autoAdvance = loaded[currentIndex] && isAutoScrolling && !isPaused
 
   const pauseAutoScroll = () => {
     setIsPaused(true)
-    setCountdownProgress(0)
-    setTimeout(() => setIsPaused(false), 8000) // Resume after 8 seconds of inactivity
+    clearTimeout(resumeTimer.current)
+    resumeTimer.current = setTimeout(() => setIsPaused(false), 8000)
   }
 
   const handleManualNavigation = (direction) => {
     pauseAutoScroll()
-    if (direction === 'prev') {
-      navigatePrev()
-    } else {
-      navigateNext()
-    }
+    scrollToImage(
+      direction === 'prev' ? Math.max(0, currentIndex - 1) : nextIndex
+    )
   }
-
-  // Auto-scroll timer effect
-  React.useEffect(() => {
-    if (!isAutoScrolling || isPaused) {
-      setCountdownProgress(0)
-      return
-    }
-
-    const duration = 5000 // 5 seconds
-    const interval = 50 // Update every 50ms for smooth animation
-    let elapsed = 0
-
-    const timer = setInterval(() => {
-      elapsed += interval
-      const progress = (elapsed / duration) * 100
-      setCountdownProgress(progress)
-
-      if (elapsed >= duration) {
-        navigateNext()
-        setCountdownProgress(0)
-        elapsed = 0
-      }
-    }, interval)
-
-    return () => {
-      clearInterval(timer)
-      setCountdownProgress(0)
-    }
-  }, [currentIndex, isAutoScrolling, isPaused])
 
   // Handle keyboard navigation
   React.useEffect(() => {
@@ -289,7 +291,7 @@ export default function PhotosPage({ data, location }) {
       if (e.key === 'ArrowRight') {
         handleManualNavigation('next')
       }
-      if (e.key === ' ') {
+      if (e.key === ' ' && e.target.tagName !== 'BUTTON') {
         e.preventDefault()
         setIsAutoScrolling(!isAutoScrolling)
       }
@@ -309,17 +311,46 @@ export default function PhotosPage({ data, location }) {
           ref={galleryRef}
           className="gallery-container"
           style={{ visibility: isReady ? 'visible' : 'hidden' }}
+          onPointerDown={pauseAutoScroll}
+          onWheel={pauseAutoScroll}
+          onScroll={({ currentTarget }) => {
+            const index = Math.round(
+              currentTarget.scrollLeft / currentTarget.clientWidth
+            )
+            if (index >= 0 && index < photos.length && index !== currentIndex) {
+              setCurrentIndex(index)
+            }
+          }}
         >
           {photos.map(({ key, caption }, index) => {
-            const imageData = data[key]
+            const image = data[key].childImageSharp.gatsbyImageData
+            const selected = index === currentIndex
+            const neighbor = index === nextIndex || index === currentIndex - 1
+            const preload = loaded[currentIndex] && neighbor
+            const markLoaded = () => {
+              setLoaded((prev) => ({ ...prev, [index]: true }))
+            }
 
             return (
-              <ImageSlide key={index}>
-                <StyledImage
-                  image={getImage(imageData)}
-                  alt={caption}
-                  loading={index === initialIndex ? 'eager' : 'lazy'}
-                />
+              <ImageSlide key={key}>
+                {isReady && (selected || preload || loaded[index]) && (
+                  <Photograph
+                    image={image}
+                    alt={caption}
+                    style={
+                      loaded[index]
+                        ? undefined
+                        : {
+                            backgroundImage: `url(${image.placeholder.fallback})`,
+                          }
+                    }
+                    sizes={sizesFor(image)}
+                    fetchpriority={selected ? 'high' : 'low'}
+                    loading={selected ? 'eager' : 'lazy'}
+                    onLoad={markLoaded}
+                    onError={markLoaded}
+                  />
+                )}
                 <Caption>{caption}</Caption>
               </ImageSlide>
             )
@@ -327,24 +358,29 @@ export default function PhotosPage({ data, location }) {
         </GalleryContainer>
 
         <NavigationButton
-          direction="prev"
+          $direction="prev"
+          aria-label="Previous photo"
           onClick={() => handleManualNavigation('prev')}
-          style={{ opacity: 0.7 }}
         >
           ←
         </NavigationButton>
         <NavigationButton
-          direction="next"
+          $direction="next"
+          aria-label="Next photo"
           onClick={() => handleManualNavigation('next')}
-          style={{ opacity: 0.7 }}
         >
           →
         </NavigationButton>
 
-        <CountdownContainer isVisible={isAutoScrolling && !isPaused}>
+        <CountdownContainer $isVisible={autoAdvance}>
           <CountdownText>next</CountdownText>
           <CountdownBar>
-            <CountdownProgress progress={countdownProgress} />
+            {autoAdvance && (
+              <CountdownProgress
+                key={currentIndex}
+                onAnimationEnd={() => scrollToImage(nextIndex)}
+              />
+            )}
           </CountdownBar>
         </CountdownContainer>
       </Layout>
@@ -353,96 +389,42 @@ export default function PhotosPage({ data, location }) {
 }
 
 export const query = graphql`
-  query {
+  fragment GalleryPhoto on File {
+    relativePath
+    childImageSharp {
+      gatsbyImageData(
+        layout: CONSTRAINED
+        width: 1800
+        outputPixelDensities: [0.25, 0.4, 0.5, 0.6, 0.67, 0.8, 1, 1.06, 1.4, 2]
+        quality: 82
+        avifOptions: { quality: 58 }
+        placeholder: BLURRED
+        formats: [WEBP, AVIF]
+      )
+    }
+  }
+
+  query PhotosPageQuery {
     image1: file(relativePath: { eq: "DSCF2721.jpg" }) {
-      relativePath
-      childImageSharp {
-        gatsbyImageData(
-          layout: CONSTRAINED
-          width: 1800
-          quality: 72
-          placeholder: BLURRED
-          formats: [AUTO, WEBP, AVIF]
-        )
-      }
+      ...GalleryPhoto
     }
-
     image2: file(relativePath: { eq: "DSCF1504.jpg" }) {
-      relativePath
-      childImageSharp {
-        gatsbyImageData(
-          layout: CONSTRAINED
-          width: 1800
-          quality: 72
-          placeholder: BLURRED
-          formats: [AUTO, WEBP, AVIF]
-        )
-      }
+      ...GalleryPhoto
     }
-
     image3: file(relativePath: { eq: "DSCF2770.jpg" }) {
-      relativePath
-      childImageSharp {
-        gatsbyImageData(
-          layout: CONSTRAINED
-          width: 1800
-          quality: 72
-          placeholder: BLURRED
-          formats: [AUTO, WEBP, AVIF]
-        )
-      }
+      ...GalleryPhoto
     }
-
     image4: file(relativePath: { eq: "DSCF2798.jpg" }) {
-      relativePath
-      childImageSharp {
-        gatsbyImageData(
-          layout: CONSTRAINED
-          width: 1800
-          quality: 72
-          placeholder: BLURRED
-          formats: [AUTO, WEBP, AVIF]
-        )
-      }
+      ...GalleryPhoto
     }
-
     image5: file(relativePath: { eq: "_DSC1603.jpg" }) {
-      relativePath
-      childImageSharp {
-        gatsbyImageData(
-          layout: CONSTRAINED
-          width: 1800
-          quality: 72
-          placeholder: BLURRED
-          formats: [AUTO, WEBP, AVIF]
-        )
-      }
+      ...GalleryPhoto
     }
-
     image6: file(relativePath: { eq: "20260419_0003_02.jpg" }) {
-      relativePath
-      childImageSharp {
-        gatsbyImageData(
-          layout: CONSTRAINED
-          width: 1800
-          quality: 72
-          placeholder: BLURRED
-          formats: [AUTO, WEBP, AVIF]
-        )
-      }
+      ...GalleryPhoto
     }
-
     image8: file(relativePath: { eq: "_DSC8263.jpg" }) {
-      relativePath
-      childImageSharp {
-        gatsbyImageData(
-          layout: CONSTRAINED
-          width: 1800
-          quality: 72
-          placeholder: BLURRED
-          formats: [AUTO, WEBP, AVIF]
-        )
-      }
+      ...GalleryPhoto
     }
   }
 `

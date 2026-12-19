@@ -39,6 +39,18 @@
   border-color: rgba(255, 255, 255, 0.15);
 }
 
+@media (max-width: 840px) {
+  .row {
+    width: min(100%, 600px);
+  }
+
+  .projectItem {
+    width: 100%;
+    padding: 1.25rem;
+    margin: 0 0 1.5rem;
+  }
+}
+
 /* .projectItem:nth-of-type(odd) {
     margin-right: 5%;
 } */

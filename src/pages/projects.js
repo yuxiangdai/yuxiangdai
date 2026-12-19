@@ -2,13 +2,29 @@ import React from 'react'
 import styled from 'styled-components'
 import Layout from '../components/layout'
 import { graphql } from 'gatsby'
-import { GatsbyImage, getImage } from 'gatsby-plugin-image'
+import Photograph from '../components/photograph'
 import * as styles from '../styles/projects.module.css'
 
 const ImageContainer = styled.div`
   display: block;
   margin-bottom: 0.8rem;
+  img {
+    display: block;
+    height: auto;
+  }
 `
+
+const ProjectImage = ({ photo, alt, loading = 'lazy' }) => (
+  <ImageContainer>
+    <Photograph
+      className={styles.image}
+      image={photo.childImageSharp.gatsbyImageData}
+      alt={alt}
+      sizes="(max-width: 840px) min(552px, calc(100vw - 78px)), min(328px, calc(28vw - 76px))"
+      loading={loading}
+    />
+  </ImageContainer>
+)
 
 const Container = styled.div`
   margin: 0 auto;
@@ -26,13 +42,11 @@ const ProjectsPage = ({ data }) => (
       <div className={styles.row}>
         <div className={styles.projectItem}>
           <h2>yuxiangdai.com</h2>
-          <ImageContainer>
-            <GatsbyImage
-              className={styles.image}
-              image={getImage(data.image1)}
-              alt="Website design"
-            />
-          </ImageContainer>
+          <ProjectImage
+            photo={data.image1}
+            alt="Website design"
+            loading="eager"
+          />
           <p>
             I made this website as an experiment in using the React framework
             GatsbyJS and GraphQL. I first created a template for the website in
@@ -44,13 +58,11 @@ const ProjectsPage = ({ data }) => (
         </div>
         <div className={styles.projectItem}>
           <h2>Ballance</h2>
-          <ImageContainer>
-            <GatsbyImage
-              className={styles.image}
-              image={getImage(data.image2)}
-              alt="Ballance project"
-            />
-          </ImageContainer>
+          <ProjectImage
+            photo={data.image2}
+            alt="Ballance project"
+            loading="eager"
+          />
           <p>
             Ballance is a robotics project which uses feedback control and
             computer vision to balance a ping pong ball on a limited flat
@@ -61,13 +73,7 @@ const ProjectsPage = ({ data }) => (
         </div>
         <div className={styles.projectItem}>
           <h2>TellORB</h2>
-          <ImageContainer>
-            <GatsbyImage
-              className={styles.image}
-              image={getImage(data.tellorb)}
-              alt="TellORB project"
-            />
-          </ImageContainer>
+          <ProjectImage photo={data.tellorb} alt="TellORB project" />
           <p>
             TellORB was my final year thesis project. The idea was to use a DJI
             Tello drone to map an unknown indoor environment and allow for
@@ -81,13 +87,7 @@ const ProjectsPage = ({ data }) => (
         </div>
         <div className={styles.projectItem}>
           <h2>Uncanny</h2>
-          <ImageContainer>
-            <GatsbyImage
-              className={styles.image}
-              image={getImage(data.uncanny)}
-              alt="Uncanny project"
-            />
-          </ImageContainer>
+          <ProjectImage photo={data.uncanny} alt="Uncanny project" />
           <p>
             Uncanny was a soup and pop can sorting robot built upon the
             PIC18F4620 microcontroller. Soup cans were separated from pop cans
@@ -100,13 +100,7 @@ const ProjectsPage = ({ data }) => (
         </div>
         <div className={styles.projectItem}>
           <h2>TurtleBot Projects</h2>
-          <ImageContainer>
-            <GatsbyImage
-              className={styles.image}
-              image={getImage(data.turtlebot3)}
-              alt="TurtleBot project"
-            />
-          </ImageContainer>
+          <ProjectImage photo={data.turtlebot3} alt="TurtleBot project" />
           <p>
             Various projects were run on the TurtleBot 2 & 3 platforms. These
             include navigation of unknown environments using laser sensors,
@@ -117,13 +111,7 @@ const ProjectsPage = ({ data }) => (
         </div>
         <div className={styles.projectItem}>
           <h2>KUKA Robotic Arm</h2>
-          <ImageContainer>
-            <GatsbyImage
-              className={styles.image}
-              image={getImage(data.kuka)}
-              alt="KUKA robotic arm"
-            />
-          </ImageContainer>
+          <ProjectImage photo={data.kuka} alt="KUKA robotic arm" />
           <p>
             Simulations for a 6-axis robotic arm were run on the Robotics
             Toolbox for MATLAB. Solving the inverse kinematics in the simulation
@@ -138,53 +126,42 @@ const ProjectsPage = ({ data }) => (
 )
 
 export const query = graphql`
-  query {
+  fragment ProjectPicture on File {
+    childImageSharp {
+      gatsbyImageData(
+        width: 600
+        outputPixelDensities: [0.25, 0.5, 0.67, 1]
+        quality: 84
+        avifOptions: { quality: 60 }
+        placeholder: NONE
+        formats: [WEBP, AVIF]
+      )
+    }
+  }
+
+  query ProjectsPageQuery {
     image1: file(relativePath: { eq: "sketch_site.png" }) {
-      childImageSharp {
-        # Specify the image processing specifications right in the query.
-        # Makes it trivial to update as your page's design changes.
-        gatsbyImageData(width: 600, quality: 100, placeholder: NONE)
-      }
+      ...ProjectPicture
     }
 
     image2: file(relativePath: { eq: "ballance.png" }) {
-      childImageSharp {
-        # Specify the image processing specifications right in the query.
-        # Makes it trivial to update as your page's design changes.
-        gatsbyImageData(width: 300, quality: 100, placeholder: NONE)
-      }
+      ...ProjectPicture
     }
 
     uncanny: file(relativePath: { eq: "uncanny.png" }) {
-      childImageSharp {
-        # Specify the image processing specifications right in the query.
-        # Makes it trivial to update as your page's design changes.
-        gatsbyImageData(width: 300, quality: 100, placeholder: NONE)
-      }
+      ...ProjectPicture
     }
 
     tellorb: file(relativePath: { eq: "tello.png" }) {
-      childImageSharp {
-        # Specify the image processing specifications right in the query.
-        # Makes it trivial to update as your page's design changes.
-        gatsbyImageData(width: 300, quality: 100, placeholder: NONE)
-      }
+      ...ProjectPicture
     }
 
     kuka: file(relativePath: { eq: "kuka.png" }) {
-      childImageSharp {
-        # Specify the image processing specifications right in the query.
-        # Makes it trivial to update as your page's design changes.
-        gatsbyImageData(width: 300, quality: 100, placeholder: NONE)
-      }
+      ...ProjectPicture
     }
 
     turtlebot3: file(relativePath: { eq: "turtle.png" }) {
-      childImageSharp {
-        # Specify the image processing specifications right in the query.
-        # Makes it trivial to update as your page's design changes.
-        gatsbyImageData(width: 300, quality: 100, placeholder: NONE)
-      }
+      ...ProjectPicture
     }
   }
 `

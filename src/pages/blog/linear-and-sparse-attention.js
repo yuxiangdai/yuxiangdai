@@ -1,6 +1,4 @@
 import React, { useRef } from 'react'
-import katex from 'katex'
-import 'katex/dist/katex.min.css'
 import { Link } from 'gatsby'
 import Helmet from 'react-helmet'
 import styled, { keyframes } from 'styled-components'
@@ -12,7 +10,7 @@ import dsaArchitecture from '../../images/deepseek-sparse-attention-architecture
 
 const serif = "'Crimson Text', Georgia, 'Times New Roman', serif"
 const sans =
-  "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+  "'Alpine Title', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
 
 const attentionSweep = keyframes`
   0% {
@@ -37,6 +35,7 @@ const ArticleShell = styled.div`
   --ink: #f5f4ec;
   --paper: rgba(24, 48, 59, 0.98);
   --paper-deep: #17303a;
+  font-family: ${serif};
   position: relative;
   isolation: isolate;
   min-height: 100svh;
@@ -334,31 +333,29 @@ const EquationBlock = styled.div`
   padding: 0.25rem 0;
   font-size: clamp(0.85rem, 1.15vw, 1.05rem);
 
+  /* Reserve space for single and aligned equations until they approach the viewport. */
+  @media screen {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 2.7em;
+    &:has(.mtable) {
+      contain-intrinsic-block-size: auto 4.55em;
+    }
+  }
+
   .katex-display {
     margin: 0.5rem 0;
     text-align: left;
   }
 `
 
-const Math = ({ tex }) => (
-  <span
-    dangerouslySetInnerHTML={{
-      __html: katex.renderToString(tex, { throwOnError: true }),
-    }}
-  />
-)
+const Math = ({ html }) => <span dangerouslySetInnerHTML={{ __html: html }} />
 
-const Equation = ({ tex, label }) => (
+const Equation = ({ html, label }) => (
   <EquationBlock
     role="region"
     aria-label={label}
     tabIndex={0}
-    dangerouslySetInnerHTML={{
-      __html: katex.renderToString(tex, {
-        displayMode: true,
-        throwOnError: true,
-      }),
-    }}
+    dangerouslySetInnerHTML={{ __html: html }}
   />
 )
 
@@ -413,7 +410,7 @@ const FooterLink = styled(Link)`
   }
 `
 
-const articleContent = (
+const ArticleContent = ({ equations }) => (
   <>
     <p>
       Attention is at the heart of LLMs and (similar to our own human attention
@@ -459,48 +456,34 @@ const articleContent = (
     </p>
     <Equation
       label="Linear attention recurrence and output"
-      tex={String.raw`\mathbf{S}_t = \mathbf{S}_{t-1} + \mathbf{k}_t\mathbf{v}_t^\top,\qquad \mathbf{o}_t = \mathbf{S}_t^\top\mathbf{q}_t.`}
+      html={equations.linear}
     />
     <p>
       DeltaNet changes the additive write into an error-correcting delta rule,
       taking an online gradient step with learning rate{' '}
-      <Math tex={String.raw`\beta_t`} /> on the reconstruction loss:
+      <Math html={equations.learningRate} /> on the reconstruction loss:
     </p>
-    <Equation
-      label="DeltaNet reconstruction loss"
-      tex={String.raw`\mathcal{L}_t(\mathbf{S}) = \tfrac12\|\mathbf{S}^\top\mathbf{k}_t - \mathbf{v}_t\|^2.`}
-    />
+    <Equation label="DeltaNet reconstruction loss" html={equations.loss} />
     <Equation
       label="DeltaNet gradient descent and delta rule"
-      tex={String.raw`\begin{aligned}
-        \mathbf{S}_t &= \mathbf{S}_{t-1} - {\color{#b52622}\beta_t\nabla_{\mathbf{S}}\mathcal{L}_t(\mathbf{S}_{t-1})} \\
-        &= (\mathbf{I} - {\color{#b52622}\beta_t\mathbf{k}_t\mathbf{k}_t^\top})\mathbf{S}_{t-1} + {\color{#b52622}\beta_t}\mathbf{k}_t\mathbf{v}_t^\top.
-      \end{aligned}`}
+      html={equations.delta}
     />
     <p>
-      Gated DeltaNet adds the scalar forget gate{' '}
-      <Math tex={String.raw`\color{#b52622}\alpha_t`} />, which decays the
-      previous memory uniformly before the delta-rule update.
+      Gated DeltaNet adds the scalar forget gate <Math html={equations.gate} />,
+      which decays the previous memory uniformly before the delta-rule update.
     </p>
     <Equation
       label="Gated DeltaNet with a scalar forget gate"
-      tex={String.raw`\mathbf{S}_t = {\color{#b52622}\alpha_t}(\mathbf{I} - \beta_t\mathbf{k}_t\mathbf{k}_t^\top)\mathbf{S}_{t-1} + \beta_t\mathbf{k}_t\mathbf{v}_t^\top.`}
+      html={equations.gatedDelta}
     />
     <p>
       Finally, Kimi Delta Attention replaces that scalar gate with the diagonal
-      gate{' '}
-      <Math
-        tex={String.raw`\color{#b52622}\operatorname{Diag}(\boldsymbol{\alpha}_t)`}
-      />
-      , giving each key channel its own forgetting rate before the same
-      delta-rule update.
+      gate <Math html={equations.diagonalGate} />, giving each key channel its
+      own forgetting rate before the same delta-rule update.
     </p>
     <Equation
       label="Kimi Delta Attention with a channel-wise forget gate and output"
-      tex={String.raw`\begin{aligned}
-        \mathbf{S}_t &= (\mathbf{I} - \beta_t\mathbf{k}_t\mathbf{k}_t^\top){\color{#b52622}\operatorname{Diag}(\boldsymbol{\alpha}_t)}\mathbf{S}_{t-1} + \beta_t\mathbf{k}_t\mathbf{v}_t^\top \in \mathbb{R}^{d_k\times d_v}; \\
-        \mathbf{o}_t &= \mathbf{S}_t^\top\mathbf{q}_t \in \mathbb{R}^{d_v}.
-      \end{aligned}`}
+      html={equations.kimi}
     />
 
     <p>
@@ -647,13 +630,14 @@ const articleContent = (
 // Editorial estimate, including time to study the equations and figures.
 const readingTime = 8
 
-const LinearAndSparseAttentionPage = () => {
+const LinearAndSparseAttentionPage = ({ pageContext }) => {
   const contentRef = useRef(null)
 
   return (
     <Layout showHeader={false}>
       <Helmet>
         <title>Linear and Sparse Attention — Yuxiang Dai</title>
+        <link rel="stylesheet" href="/katex/katex.min.css" />
         <meta
           name="description"
           content="Linear and Sparse Attention, featuring Kimi and Deepseek."
@@ -690,7 +674,9 @@ const LinearAndSparseAttentionPage = () => {
               <MetaValue>{readingTime} mins</MetaValue>
             </ArticleMeta>
 
-            <Prose>{articleContent}</Prose>
+            <Prose>
+              <ArticleContent equations={pageContext.equations} />
+            </Prose>
           </ArticleBody>
 
           <ArticleFooter>

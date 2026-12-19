@@ -1,3 +1,11 @@
+/* A static subset of Inter for the titles, byline and pixel readout. */
+@font-face {
+  font-family: 'Alpine Title';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/inter-title-400-latin.woff2') format('woff2');
+}
+
 @font-face {
   font-family: 'DM Serif Display';
   font-style: normal;
@@ -10,7 +18,7 @@
   font-family: 'Inter';
   font-style: normal;
   font-weight: 400;
-  font-display: block;
+  font-display: swap;
   src: local('Inter'), url('/fonts/inter-400-latin.woff2') format('woff2');
 }
 
@@ -18,7 +26,7 @@
   font-family: 'Inter';
   font-style: normal;
   font-weight: 500;
-  font-display: block;
+  font-display: swap;
   src: local('Inter'), url('/fonts/inter-400-latin.woff2') format('woff2');
 }
 
@@ -26,7 +34,7 @@
   font-family: 'Inter';
   font-style: normal;
   font-weight: 600;
-  font-display: block;
+  font-display: swap;
   src: local('Inter'), url('/fonts/inter-400-latin.woff2') format('woff2');
 }
 
@@ -34,7 +42,7 @@
   font-family: 'Inter';
   font-style: normal;
   font-weight: 700;
-  font-display: block;
+  font-display: swap;
   src: local('Inter'), url('/fonts/inter-400-latin.woff2') format('woff2');
 }
 
@@ -42,7 +50,7 @@
   font-family: 'Crimson Text';
   font-style: normal;
   font-weight: 400;
-  font-display: block;
+  font-display: swap;
   src: local('Crimson Text'),
     url('/fonts/crimson-text-400-latin.woff2') format('woff2');
 }
@@ -51,7 +59,7 @@
   font-family: 'Crimson Text';
   font-style: normal;
   font-weight: 600;
-  font-display: block;
+  font-display: swap;
   src: local('Crimson Text'),
     url('/fonts/crimson-text-600-latin.woff2') format('woff2');
 }
@@ -60,7 +68,7 @@
   font-family: 'Crimson Text';
   font-style: normal;
   font-weight: 700;
-  font-display: block;
+  font-display: swap;
   src: local('Crimson Text'),
     url('/fonts/crimson-text-700-latin.woff2') format('woff2');
 }
@@ -312,6 +320,11 @@ html {
 
 html.home-page {
   overflow-y: auto;
+}
+
+html.home-page,
+html.home-page body {
+  font-family: 'Crimson Text', Georgia, 'Times New Roman', serif;
 }
 
 * {

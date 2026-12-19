@@ -1,11 +1,14 @@
 import React from 'react'
-import { graphql, Link } from 'gatsby'
-import { GatsbyImage, getImage } from 'gatsby-plugin-image'
+import { Link } from 'gatsby'
+import { AlpinePhoto, useAlpinePhotos } from '../components/alpine-photo'
 import Helmet from 'react-helmet'
 import styled from 'styled-components'
 import Layout from '../components/layout'
 import photoIds from '../utils/photo-ids'
 import AlpineBackground from '../components/alpine-background'
+import { defaultStyle, previousStyle, presets } from '../utils/arrangements'
+import useArrangement from '../components/use-arrangement'
+import Exhibition, { useExhibition } from '../components/exhibition'
 
 const serif = "'Crimson Text', Georgia, 'Times New Roman', serif"
 
@@ -46,6 +49,10 @@ const PageShell = styled.div`
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
+  &[data-editing='true'] #photo-blur {
+    display: none;
+  }
+  button:focus-visible,
   a:focus-visible,
   [tabindex='-1']:focus-visible {
     outline: 2px solid #f5f4ec;
@@ -55,24 +62,14 @@ const PageShell = styled.div`
     background: #302a50;
     color: #fff4df;
   }
-
-  @media (min-width: 761px) and (max-height: 680px) {
-    --composition-width: 110svh;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .gatsby-image-wrapper img {
-      transition: none;
-    }
-  }
 `
 
 const TopBar = styled.header`
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding: 0.8rem 0 0.3rem;
+  padding: 0.45rem 0 0;
   text-shadow: 0 1px 8px #10232b;
   font-size: clamp(1.1rem, 1.4vw, 1.4rem);
   line-height: 1.3;
@@ -87,7 +84,7 @@ const TopBar = styled.header`
   }
 
   @media (max-width: 760px) {
-    padding: 1rem 0 0.5rem;
+    padding: 0.4rem 0 0;
     font-size: 1rem;
     gap: 0.75rem;
     nav {
@@ -95,11 +92,11 @@ const TopBar = styled.header`
     }
   }
 
-  @media (max-width: 370px) {
-    flex-wrap: wrap;
+  @media (max-width: 385px) {
+    gap: 0.3rem;
     nav {
-      width: 100%;
-      justify-content: flex-end;
+      gap: 0.65rem;
+      font-size: 0.9rem;
     }
   }
 `
@@ -119,6 +116,7 @@ const SkipLink = styled.a`
 
 const Composition = styled.div`
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(100%, var(--composition-width));
   flex: 1;
@@ -129,8 +127,7 @@ const Composition = styled.div`
 `
 
 const Name = styled.h1`
-  grid-column: 1 / -1;
-  font-family: 'Inter', 'Helvetica Neue', sans-serif;
+  font-family: 'Alpine Title', 'Inter', 'Helvetica Neue', sans-serif;
   font-size: clamp(2rem, min(8vw, 9svh), 6rem);
   font-weight: 400;
   line-height: 1.08;
@@ -145,17 +142,117 @@ const Name = styled.h1`
   }
 `
 
+const Heading = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0;
+    min-height: 40px;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    font-size: 1rem;
+    text-shadow: 0 1px 8px #10232b;
+    cursor: pointer;
+  }
+  button:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  @media (max-width: 760px) {
+    button {
+      font-size: 0.9rem;
+    }
+  }
+`
+
+const EditActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: clamp(0.75rem, 2.2vw, 2.5rem);
+  font-size: 1rem;
+
+  button {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    min-height: 40px;
+    color: inherit;
+    text-shadow: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    font: inherit;
+  }
+  button:enabled:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  button:disabled {
+    opacity: 0.52;
+    cursor: default;
+  }
+  @media (max-width: 760px) {
+    font-size: 0.9rem;
+  }
+  @media (max-width: 385px) {
+    gap: 0.6rem;
+    font-size: 0.85rem;
+  }
+`
+
+const presetPositions = (size) =>
+  Object.entries(presets)
+    .map(
+      ([layout, choices]) => `
+      &[data-layout='${layout}'] {
+        ${Object.entries(choices[size])
+          .map(
+            ([name, [x, y]]) => `
+          .${name} {
+            inset: auto;
+            ${x > 50 ? 'right' : 'left'}: ${x > 50 ? 100 - x : x}%;
+            ${y > 50 ? 'bottom' : 'top'}: ${y > 50 ? 100 - y : y}%;
+          }
+        `
+          )
+          .join('')}
+      }
+    `
+    )
+    .join('')
+
 const PhotoWall = styled.div`
   position: relative;
+  width: calc(100vw - 2 * var(--page-gutter));
+  justify-self: center;
   min-height: 0;
   container-type: size;
 
+  /* Keep the same ratio when the browser swaps responsive image sizes. */
   figure {
-    position: absolute;
+    min-width: 0;
   }
   a,
-  .gatsby-image-wrapper {
+  picture,
+  img {
     display: block;
+  }
+  img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+  .tree img,
+  .sunset img {
+    aspect-ratio: 2 / 3;
   }
   a {
     box-shadow: 0 8px 24px #10232b55;
@@ -171,7 +268,7 @@ const PhotoWall = styled.div`
     isolation: isolate;
   }
 
-  /* Gently lift the photo's dark upper corners without changing the asset. */
+  /* Brighten the tree's upper corners without changing the asset. */
   .tree a::after {
     content: '';
     position: absolute;
@@ -183,60 +280,210 @@ const PhotoWall = styled.div`
       radial-gradient(ellipse 28% 20% at top right, #ffffff0d, transparent);
   }
 
-  /* Size each print against both available dimensions, without cropping. */
-  .tree {
-    left: 2%;
-    top: 0;
-    width: min(22cqw, 37cqh);
+  /* The mat and moulding fit inside the print's footprint. */
+  &[data-frame='oak'] {
+    --moulding: url('/images/home/oak.svg');
+    --print-scale: 0.82;
+    --rail: 2.6cqw;
   }
+  &[data-frame='gilt'] {
+    --moulding: url('/images/home/gilt.svg');
+    --print-scale: 0.87;
+    --rail: 4cqw;
+  }
+  &[data-frame]:not([data-frame='none']) {
+    figure {
+      container-type: inline-size;
+    }
+    a {
+      position: relative;
+      background: #f0eadb;
+    }
+    a::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      border: clamp(3px, var(--rail), 15px) solid transparent;
+      border-image: var(--moulding) 20 round;
+      box-shadow: inset 0 1px 4px #301e1080;
+    }
+    picture {
+      transform: scale(var(--print-scale));
+      box-shadow:
+        0 0 0 1px #fffef699,
+        0 -1px 2px #24150180;
+    }
+  }
+  .prints {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: min(100%, var(--composition-width), 175cqh);
+    height: 100%;
+    container-type: size;
+  }
+  &[data-layout='original'] .prints {
+    width: min(100%, var(--composition-width));
+  }
+  figure {
+    position: absolute;
+    user-select: none;
+  }
+  figure[data-moving],
+  figure[data-resizing] {
+    z-index: 10 !important;
+  }
+  figure[data-moving] {
+    will-change: transform;
+  }
+  figure a {
+    touch-action: none;
+    -webkit-user-drag: none;
+  }
+  img {
+    -webkit-user-drag: none;
+  }
+  &[data-editing='true'] a {
+    cursor: grab;
+  }
+  &[data-editing='true'] figure:hover a,
+  &[data-editing='true'] a:focus-visible {
+    outline: 1px solid #fff9ec;
+    outline-offset: 0;
+  }
+  figure[data-moving] a {
+    cursor: grabbing;
+  }
+  /* On small walls, keep the hit area mostly inside its own print. */
+  [data-corner] {
+    --reach: clamp(4px, min(1vw, 2.5cqh), 14px);
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    place-content: start;
+    box-sizing: border-box;
+    width: min(28px, 35% + var(--reach));
+    height: min(28px, 35% + var(--reach));
+    padding: calc(var(--reach) - 4px);
+    touch-action: none;
+    cursor: nwse-resize;
+  }
+  [data-corner^='n'] {
+    top: calc(-1 * var(--reach));
+  }
+  [data-corner^='s'] {
+    bottom: calc(-1 * var(--reach));
+    align-content: end;
+  }
+  [data-corner$='w'] {
+    left: calc(-1 * var(--reach));
+  }
+  [data-corner$='e'] {
+    right: calc(-1 * var(--reach));
+    justify-content: end;
+  }
+  [data-corner='ne'],
+  [data-corner='sw'] {
+    cursor: nesw-resize;
+  }
+  [data-corner]::after {
+    content: '';
+    box-sizing: border-box;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff9ec;
+    border: 1px solid #14303b;
+    box-shadow: 0 1px 4px #071c2e90;
+  }
+  [data-corner]:hover::after {
+    transform: scale(1.3);
+  }
+  figure[data-resizing]::after {
+    content: attr(data-resizing);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    padding: 0.2rem 0.4rem;
+    color: var(--ink);
+    background: #10232bdf;
+    font:
+      0.75rem/1.25 system-ui,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    border-radius: 3px;
+    z-index: 3;
+  }
+  .tree,
   .sunset {
-    left: 33%;
-    top: 6%;
     width: min(22cqw, 37cqh);
   }
   .tusk {
-    right: 10%;
-    top: 3%;
     width: min(34cqw, 52cqh);
   }
   .ridge {
-    left: 8%;
-    bottom: 0;
     width: min(37cqw, 48cqh);
   }
   .forest {
-    right: 10%;
-    bottom: 3%;
     width: min(38cqw, 48cqh);
   }
+  ${presetPositions('wide')}
 
   @media (max-width: 760px) {
-    .tree {
-      left: 0;
-      top: 0;
-      width: min(36cqw, 29cqh);
+    /* Keep the two groups close on taller tablets and narrow windows. */
+    .prints {
+      width: min(100%, 96cqh);
     }
+    &[data-layout='drift'] .prints,
+    &[data-layout='canopy'] .prints {
+      width: min(100%, 81cqh);
+    }
+    .tree,
     .sunset {
-      left: auto;
-      right: 3%;
-      top: 4%;
       width: min(36cqw, 29cqh);
     }
     .ridge {
-      left: 0;
-      bottom: 25%;
       width: min(53cqw, 32cqh);
     }
     .tusk {
-      right: 0;
-      top: 49%;
       width: min(40cqw, 27cqh);
     }
     .forest {
-      right: 10%;
-      bottom: 0;
       width: min(56cqw, 33cqh);
     }
+    ${presetPositions('narrow')}
+  }
+
+  &[data-layout='default'] {
+    ${defaultStyle}
+  }
+  &[data-layout='previous'] {
+    ${previousStyle}
+  }
+  &[data-layout='default'],
+  &[data-layout='previous'],
+  &[data-layout='custom'] {
+    .prints {
+      width: min(100%, var(--wall-width));
+      height: min(100%, var(--wall-height));
+    }
+    ${Object.keys(presets.original.wide)
+      .map(
+        (name) => `
+      .${name} {
+        left: var(--${name}-x);
+        top: var(--${name}-y);
+        width: var(--${name}-width);
+        z-index: var(--${name}-order);
+      }
+    `
+      )
+      .join('')}
   }
 `
 
@@ -293,21 +540,53 @@ const Footer = styled.footer`
   align-items: center;
   gap: 1rem;
   flex-shrink: 0;
-  padding: 0.4rem 0;
+  min-height: 44px;
   text-shadow: 0 1px 8px #10232b;
   font-size: 1rem;
 
-  @media (min-width: 761px) and (max-height: 680px) {
-    padding: 0.5rem 0;
+  .instructions {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    line-height: 1.2;
   }
-
+  .instructions label {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .instructions input {
+    flex: 1;
+    min-width: 0;
+    color: inherit;
+    background: #0f232d;
+    border: 1px solid currentColor;
+    padding: 0.25rem;
+  }
   @media (max-width: 760px) {
-    padding: 0.35rem 0 0.6rem;
+    .keys {
+      display: none;
+    }
+    gap: 0.65rem;
     font-size: 0.85rem;
+  }
+  @media (max-width: 374px) {
+    min-height: 76px;
+    padding-top: 44px;
+    &:has(.instructions) {
+      padding-top: 0;
+    }
   }
 `
 
-const IndexPage = ({ data }) => {
+const IndexPage = () => {
+  const photos = useAlpinePhotos()
+  const effects = useExhibition()
+  const arrangement = useArrangement(effects.frame)
+  const { layout, editing } = arrangement
   return (
     <Layout showHeader={false}>
       <Helmet>
@@ -316,71 +595,133 @@ const IndexPage = ({ data }) => {
           name="description"
           content="Photography and writing by Yuxiang Dai."
         />
-        <link
-          rel="preload"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-          href="/fonts/inter-400-latin.woff2"
-        />
-        <link rel="preload" as="image" href="/images/home/alpine.webp" />
       </Helmet>
-      <PageShell>
-        <AlpineBackground />
+      <PageShell data-editing={editing} onKeyDown={arrangement.onKeyDown}>
         <SkipLink href="#writing">Skip to writing</SkipLink>
         <TopBar>
-          <nav aria-label="Main navigation">
-            <Link to="/photos/">Photography</Link>
-            <Link to="/writing/">Writing</Link>
-            <Link to="/about/">About</Link>
-          </nav>
+          <Exhibition arrangement={arrangement} effects={effects} />
+          {editing ? (
+            <EditActions>
+              <button
+                type="button"
+                onClick={arrangement.undo}
+                disabled={!arrangement.canUndo}
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                onClick={arrangement.reset}
+                disabled={layout.name !== 'custom'}
+              >
+                Reset
+              </button>
+              <button type="button" onClick={arrangement.copy}>
+                {arrangement.status === 'Layout copied'
+                  ? 'Copied'
+                  : 'Copy layout'}
+              </button>
+            </EditActions>
+          ) : (
+            <nav aria-label="Main navigation">
+              <Link to="/photos/">Photography</Link>
+              <Link to="/writing/">Writing</Link>
+              <Link to="/about/">About</Link>
+            </nav>
+          )}
         </TopBar>
         <Composition>
-          <Name>Yuxiang Dai</Name>
-          <PhotoWall aria-label="Selected photography">
-            {[
-              [
-                'ridge',
-                data.landscape,
-                'Warm evening light on a mountain ridge, alpine lake, and evergreen forest in Garibaldi Provincial Park.',
-              ],
-              [
-                'tree',
-                data.tree,
-                'A tall evergreen silhouetted against a blue sky and a small moon.',
-              ],
-              [
-                'sunset',
-                data.sunset,
-                'A crescent moon above a volcanic lake and mountain ridges at sunset.',
-              ],
-              [
-                'tusk',
-                data.blackTusk,
-                'Black Tusk above alpine lakes and mountain ridges in Garibaldi Provincial Park.',
-              ],
-              [
-                'forest',
-                data.forest,
-                'Layers of evergreen forest and mountain ridges beneath a peach evening sky in Garibaldi Provincial Park.',
-              ],
-            ].map(([position, photo, alt]) => (
-              <figure key={position} className={position}>
-                <Link
-                  to={`/photos?photo=${encodeURIComponent(
-                    photoIds[photo.relativePath]
-                  )}`}
+          <Heading>
+            <Name>Yuxiang Dai</Name>
+            <button
+              type="button"
+              onClick={arrangement.toggle}
+              aria-controls="photo-wall"
+              aria-pressed={editing}
+            >
+              <svg
+                viewBox="0 0 20 20"
+                width="17"
+                height="17"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                aria-hidden="true"
+              >
+                <path
+                  d={
+                    editing
+                      ? 'M3 10l5 5 9-11'
+                      : 'M10 1v18M1 10h18M7 4l3-3 3 3m0 12-3 3-3-3M4 7l-3 3 3 3m12 0 3-3-3-3'
+                  }
+                />
+              </svg>
+              {editing ? 'Done' : 'Arrange'}
+            </button>
+          </Heading>
+          <PhotoWall
+            id="photo-wall"
+            aria-label="Selected photography"
+            data-frame={effects.frame}
+            ref={arrangement.wall}
+            data-layout={layout.name}
+            data-editing={editing}
+            style={layout.style}
+          >
+            <div className="prints">
+              {[
+                [
+                  'ridge',
+                  'Warm evening light on a mountain ridge, alpine lake, and evergreen forest in Garibaldi Provincial Park.',
+                ],
+                [
+                  'tree',
+                  'A tall evergreen silhouetted against a blue sky and a small moon.',
+                ],
+                [
+                  'sunset',
+                  'A crescent moon above a volcanic lake and mountain ridges at sunset.',
+                ],
+                [
+                  'tusk',
+                  'Black Tusk above alpine lakes and mountain ridges in Garibaldi Provincial Park.',
+                ],
+                [
+                  'forest',
+                  'Layers of evergreen forest and mountain ridges beneath a peach evening sky in Garibaldi Provincial Park.',
+                ],
+              ].map(([position, alt]) => (
+                <figure
+                  key={position}
+                  className={position}
+                  data-print={position}
                 >
-                  <GatsbyImage
-                    image={getImage(photo)}
-                    alt={alt}
-                    loading="eager"
-                    sizes="(max-width: 760px) 90vw, 55vw"
-                    objectFit="contain"
-                  />
-                </Link>
-              </figure>
-            ))}
+                  <Link
+                    {...arrangement.photoEvents}
+                    aria-describedby={editing ? 'arrange-help' : undefined}
+                    to={`/photos/?photo=${encodeURIComponent(
+                      photoIds[photos[position].relativePath]
+                    )}`}
+                  >
+                    <AlpinePhoto
+                      photo={photos[position]}
+                      position={position}
+                      width={arrangement.widths?.[position]}
+                      alt={alt}
+                    />
+                  </Link>
+                  {editing &&
+                    ['nw', 'ne', 'sw', 'se'].map((corner) => (
+                      <span
+                        key={corner}
+                        aria-hidden="true"
+                        data-corner={corner}
+                        {...arrangement.photoEvents}
+                      />
+                    ))}
+                </figure>
+              ))}
+            </div>
           </PhotoWall>
           <Writing id="writing" aria-labelledby="essay-title" tabIndex={-1}>
             <span id="blog" />
@@ -399,79 +740,49 @@ const IndexPage = ({ data }) => {
             </Link>
           </Writing>
         </Composition>
+        <AlpineBackground
+          adjustable
+          tiles={effects.wall === 'tiles'}
+          water={effects.water === 'on'}
+          onUnavailable={effects.setUnavailable}
+        />
         <Footer>
-          <Link to="/resume/">Résumé</Link>
-          <span aria-hidden="true">/</span>
-          <a href="mailto:yuxiang.dai43@gmail.com">Contact</a>
+          {editing ? (
+            <div className="instructions" id="arrange-help">
+              {arrangement.manualLink ? (
+                <label>
+                  Copy layout
+                  <input
+                    readOnly
+                    value={arrangement.manualLink}
+                    onFocus={(event) => event.target.select()}
+                    autoFocus
+                  />
+                </label>
+              ) : (
+                <>
+                  <span>
+                    Drag photos to move, corners to resize.
+                    <span className="keys">
+                      {' '}
+                      Arrow keys move. + and − resize.
+                    </span>
+                  </span>
+                  <span role="status">{arrangement.status}</span>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              <Link to="/resume/">Résumé</Link>
+              <span aria-hidden="true">/</span>
+              <a href="mailto:yuxiang.dai43@gmail.com">Contact</a>
+            </>
+          )}
         </Footer>
       </PageShell>
     </Layout>
   )
 }
-
-export const query = graphql`
-  query IndexPageQuery {
-    tree: file(relativePath: { eq: "_DSC1603.jpg" }) {
-      relativePath
-      childImageSharp {
-        gatsbyImageData(
-          layout: CONSTRAINED
-          width: 500
-          quality: 90
-          placeholder: DOMINANT_COLOR
-          formats: [AUTO, WEBP, AVIF]
-        )
-      }
-    }
-    sunset: file(relativePath: { eq: "_DSC8263.jpg" }) {
-      relativePath
-      childImageSharp {
-        gatsbyImageData(
-          layout: CONSTRAINED
-          width: 500
-          quality: 90
-          placeholder: DOMINANT_COLOR
-          formats: [AUTO, WEBP, AVIF]
-        )
-      }
-    }
-    landscape: file(relativePath: { eq: "DSCF2770.jpg" }) {
-      relativePath
-      childImageSharp {
-        gatsbyImageData(
-          layout: CONSTRAINED
-          width: 1600
-          quality: 90
-          placeholder: DOMINANT_COLOR
-          formats: [AUTO, WEBP, AVIF]
-        )
-      }
-    }
-    blackTusk: file(relativePath: { eq: "DSCF2721.jpg" }) {
-      relativePath
-      childImageSharp {
-        gatsbyImageData(
-          layout: CONSTRAINED
-          width: 800
-          quality: 90
-          placeholder: DOMINANT_COLOR
-          formats: [AUTO, WEBP, AVIF]
-        )
-      }
-    }
-    forest: file(relativePath: { eq: "DSCF2798.jpg" }) {
-      relativePath
-      childImageSharp {
-        gatsbyImageData(
-          layout: CONSTRAINED
-          width: 800
-          quality: 90
-          placeholder: DOMINANT_COLOR
-          formats: [AUTO, WEBP, AVIF]
-        )
-      }
-    }
-  }
-`
 
 export default IndexPage

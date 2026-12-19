@@ -23,6 +23,11 @@ const HeaderInner = styled.div`
   @media (max-width: 768px) {
     padding: ${theme.space[2]}px ${theme.space[4]}px;
   }
+  @media (max-width: 540px) {
+    flex-direction: column;
+    gap: 0.4rem;
+    padding-inline: 0.75rem;
+  }
 `
 
 const SiteTitle = styled(Link)`

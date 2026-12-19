@@ -70,7 +70,7 @@ const TopBar = styled.header`
 `
 
 const SiteName = styled(Link)`
-  font-family: 'Inter', 'Helvetica Neue', sans-serif;
+  font-family: 'Alpine Title', 'Inter', 'Helvetica Neue', sans-serif;
   font-weight: 400;
   letter-spacing: -0.075em;
 `
@@ -80,7 +80,7 @@ const Content = styled.div`
   margin: clamp(2rem, 7svh, 5rem) auto 0;
   h1 {
     margin-bottom: clamp(1.5rem, 4svh, 3rem);
-    font-family: 'Inter', 'Helvetica Neue', sans-serif;
+    font-family: 'Alpine Title', 'Inter', 'Helvetica Neue', sans-serif;
     font-size: clamp(3rem, 7vw, 5.5rem);
     font-weight: 400;
     line-height: 1.08;

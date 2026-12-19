@@ -25,6 +25,8 @@ jobs:
       
     - name: Build
       run: npm run build
+      env:
+        GATSBY_GOATCOUNTER_CODE: ${{ vars.GATSBY_GOATCOUNTER_CODE }}
       
     - name: Deploy to GitHub Pages
       uses: peaceiris/actions-gh-pages@v3
