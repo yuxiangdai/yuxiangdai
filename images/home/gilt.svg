@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="100" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="finish" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#291405"/>
+      <stop offset="5%" stop-color="#58320f"/>
+      <stop offset="11%" stop-color="#cf994b"/>
+      <stop offset="16%" stop-color="#fff1a2"/>
+      <stop offset="21%" stop-color="#d2953e"/>
+      <stop offset="26%" stop-color="#8b4a1c"/>
+      <stop offset="32%" stop-color="#4a2607"/>
+      <stop offset="37%" stop-color="#996125"/>
+      <stop offset="42%" stop-color="#c58836"/>
+      <stop offset="47%" stop-color="#e4a449"/>
+      <stop offset="53%" stop-color="#ffdb72"/>
+      <stop offset="58%" stop-color="#f5c96d"/>
+      <stop offset="63%" stop-color="#b87521"/>
+      <stop offset="68%" stop-color="#794411"/>
+      <stop offset="74%" stop-color="#61300b"/>
+      <stop offset="79%" stop-color="#ecbc58"/>
+      <stop offset="84%" stop-color="#fff0a2"/>
+      <stop offset="89%" stop-color="#bf7e30"/>
+      <stop offset="95%" stop-color="#97642d"/>
+      <stop offset="100%" stop-color="#4a2608"/>
+    </linearGradient>
+    <g id="rail">
+      <path fill="url(#finish)" d="M0 0H100L80 20H20Z"/>
+      <path d="M10 10h80" stroke="#fff2b4" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.5 4.5"/>
+    </g>
+  </defs>
+  <path fill="#5a3a21" fill-rule="evenodd" d="M0 0h100v100H0zM20 20h60v60H20z"/>
+  <use xlink:href="#rail"/>
+  <use xlink:href="#rail" transform="rotate(90 50 50)" opacity=".74"/>
+  <use xlink:href="#rail" transform="rotate(180 50 50)" opacity=".85"/>
+  <use xlink:href="#rail" transform="rotate(270 50 50)"/>
+</svg>
