@@ -3,8 +3,10 @@ import styled, { keyframes } from 'styled-components'
 
 import Layout from '../components/layout'
 import Photograph from '../components/photograph'
+import useGalleryMode from '../components/use-gallery-mode'
+import { designFor } from '../utils/designs'
 import photoIds from '../utils/photo-ids'
-import { graphql } from 'gatsby'
+import { graphql, Link, navigate } from 'gatsby'
 
 const PhotosPageWrapper = styled.div`
   background: #0a0a0a;
@@ -59,6 +61,9 @@ const ImageSlide = styled.div`
 
   @media (max-width: 700px) {
     padding: 1rem 1rem 4.75rem;
+    [data-return='wall'] & {
+      padding-bottom: 7rem;
+    }
   }
 `
 
@@ -71,13 +76,90 @@ const Caption = styled.div`
   font-weight: 400;
   letter-spacing: 0.05em;
   text-transform: lowercase;
+  [data-return='wall'] & {
+    left: 10rem;
+    right: 9rem;
+  }
   @media (max-width: 700px) {
     left: 1rem;
     right: 7.5rem;
     bottom: 1rem;
     line-height: 1.3;
+    [data-return='wall'] & {
+      left: 1rem;
+      right: 1rem;
+      bottom: 3.6rem;
+    }
   }
 `
+
+const ReturnLink = styled(Link)`
+  position: fixed;
+  z-index: 200;
+  left: clamp(1rem, 3vw, 3rem);
+  top: max(0.65rem, env(safe-area-inset-top));
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #f5f4ec;
+  font-size: 1rem;
+  text-decoration: none;
+  text-shadow: 0 1px 6px #000;
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  &[data-kind='close'] {
+    left: auto;
+    right: clamp(1rem, 3vw, 3rem);
+    width: 44px;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid #ffffff47;
+    background: #0a0a0a99;
+  }
+  &[data-kind='wall'] {
+    top: auto;
+    bottom: 2.4rem;
+    @media (max-width: 700px) {
+      bottom: 0.8rem;
+    }
+  }
+`
+
+const returnOptions = {
+  home: (
+    <>
+      <span aria-hidden="true">←</span> Home
+    </>
+  ),
+  close: (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      stroke="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M3 3l14 14M17 3L3 17" />
+    </svg>
+  ),
+  wall: (
+    <>
+      <svg
+        width="24"
+        height="20"
+        viewBox="0 0 24 20"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M3 2h8v5H3zM14 0h8v5h-8zM0 10h8v5H0zM10 9h5v10h-5zM18 7h5v10h-5z" />
+      </svg>{' '}
+      Photo wall
+    </>
+  ),
+}
 
 const NavigationButton = styled.button`
   position: fixed;
@@ -217,6 +299,9 @@ export const Head = ({ data }) => {
 }
 
 export default function PhotosPage({ data, location }) {
+  const { preview } = useGalleryMode()
+  const exit = designFor('viewer', preview)
+  const home = preview ? '/?preview=public' : '/'
   const galleryRef = React.useRef(null)
   const [isReady, setIsReady] = useState(false)
   const [isAutoScrolling, setIsAutoScrolling] = useState(true)
@@ -248,7 +333,10 @@ export default function PhotosPage({ data, location }) {
   }, [initialIndex])
 
   React.useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      window.top !== window ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
       setIsAutoScrolling(false)
     }
     return () => clearTimeout(resumeTimer.current)
@@ -285,6 +373,7 @@ export default function PhotosPage({ data, location }) {
   // Handle keyboard navigation
   React.useEffect(() => {
     const handleKeydown = (e) => {
+      if (exit && e.key === 'Escape') navigate(home)
       if (e.key === 'ArrowLeft') {
         handleManualNavigation('prev')
       }
@@ -302,11 +391,22 @@ export default function PhotosPage({ data, location }) {
     return () => {
       document.removeEventListener('keydown', handleKeydown)
     }
-  }, [currentIndex, isAutoScrolling])
+  }, [currentIndex, isAutoScrolling, exit, home])
 
   return (
-    <PhotosPageWrapper>
+    <PhotosPageWrapper data-return={exit}>
       <Layout showHeader={false}>
+        {exit && (
+          <ReturnLink
+            to={home}
+            data-kind={exit}
+            aria-label={
+              exit === 'close' ? 'Close photo viewer' : 'Return to home'
+            }
+          >
+            {returnOptions[exit]}
+          </ReturnLink>
+        )}
         <GalleryContainer
           ref={galleryRef}
           className="gallery-container"

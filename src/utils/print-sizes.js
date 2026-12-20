@@ -1,10 +1,10 @@
 // Keep these widths in step with the PhotoWall grid in pages/index.js.
-const portrait = ['min(33vw, 23vh)', 'min(22vw, 23vh)']
+const portrait = ['min(34vw, 24vh)', 'min(22vw, 23vh)']
 const sizes = {
   tree: portrait,
   sunset: portrait,
-  ridge: ['min(48vw, 24vh)', 'min(37vw, 31vh)'],
-  tusk: ['min(36vw, 21vh)', 'min(34vw, 33vh)'],
+  ridge: ['min(82vw, 42vh)', 'min(37vw, 31vh)'],
+  tusk: ['min(54vw, 31vh)', 'min(34vw, 33vh)'],
   forest: ['min(51vw, 25vh)', 'min(38vw, 31vh)'],
 }
 

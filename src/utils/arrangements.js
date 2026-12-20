@@ -148,14 +148,14 @@ function parseArrangement(code, keys) {
   return { name: 'custom', base, code, style, positions, size }
 }
 
-function readArrangement(keys, parse) {
+function readArrangement(keys, parse, suffix = '') {
   let layout, saved
   if (typeof window !== 'undefined') {
     if (location.hash.startsWith('#layout='))
       layout = parse(location.hash.slice(8), keys)
     try {
-      saved = parse(localStorage.getItem('alpine-custom'), keys)
-      const selected = localStorage.getItem('alpine-layout')
+      saved = parse(localStorage.getItem('alpine-custom' + suffix), keys)
+      const selected = localStorage.getItem('alpine-layout' + suffix)
       if (!layout)
         layout = selected === 'custom' ? saved : parse(selected, keys)
     } catch {
@@ -194,11 +194,57 @@ const previousStyle = parseArrangement(
   Object.keys(titles)
 ).style
 
+// Portrait walls share the editor's [left, top, width] coordinates. Scaling
+// the whole group keeps the uneven spaces intact on shorter phones.
+const phoneWalls = {
+  stagger: [
+    540,
+    {
+      ridge: [2, 34, 196],
+      sunset: [218, 0, 123],
+      tree: [19, 190, 128],
+      forest: [168, 211, 182],
+      tusk: [99, 402, 207],
+    },
+  ],
+  panorama: [
+    576,
+    {
+      tree: [11, 0, 103],
+      forest: [134, 19, 197],
+      ridge: [20, 177, 315],
+      tusk: [0, 423, 207],
+      sunset: [229, 405, 114],
+    },
+  ],
+  evergreen: [
+    468,
+    {
+      tree: [8, 16, 169],
+      ridge: [203, 0, 147],
+      tusk: [193, 118, 152],
+      sunset: [211, 248, 131],
+      forest: [0, 303, 187],
+    },
+  ],
+}
+
+const mobileStyles = Object.fromEntries(
+  Object.entries(phoneWalls).map(([id, [height, prints]]) => {
+    const codes = Object.entries(prints).map(([name, coords]) =>
+      [name, ...coords].join('-')
+    )
+    const code = ['v1', 'default', '350x' + height, ...codes].join('~')
+    return [id, parseArrangement(code, Object.keys(titles)).style]
+  })
+)
+
 module.exports = {
   presets,
   titles,
   defaultStyle,
   previousStyle,
+  mobileStyles,
   parseArrangement,
   readArrangement,
 }

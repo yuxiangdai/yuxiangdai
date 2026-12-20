@@ -224,7 +224,7 @@ const AlpineBackground = ({
   return (
     <>
       <Scenery
-        id={adjustable ? 'photo-backdrop' : undefined}
+        id="photo-backdrop"
         data-wall={tiles ? 'tiles' : 'columns'}
         aria-hidden="true"
         style={{ '--soften': soften }}

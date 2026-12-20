@@ -1,5 +1,6 @@
 const React = require('react')
 const offsetColumns = require('./src/utils/offset-columns')
+const galleryMode = require('./src/utils/gallery-mode')
 const {
   titles,
   parseArrangement,
@@ -8,9 +9,13 @@ const {
 
 // Apply the same saved placement before the first paint and during hydration.
 const restoreGallery = `(() => {
+  const wall = document.getElementById('photo-wall')
+  const offset = ${offsetColumns.toString()}
+  const { editor, suffix } = (${galleryMode.toString()})()
+  if (!editor) return offset(wall)
   try {
-    const tiles = localStorage.getItem('alpine-wall') === 'tiles'
-    if (tiles || localStorage.getItem('alpine-water') === 'on') {
+    const tiles = localStorage.getItem('alpine-wall' + suffix) === 'tiles'
+    if (tiles || localStorage.getItem('alpine-water' + suffix) === 'on') {
       const backdrop = document.getElementById('photo-backdrop')
       if (tiles) backdrop.dataset.wall = 'tiles'
       import('/gallery-wall.js').then(({ previewTiles }) => {
@@ -19,23 +24,15 @@ const restoreGallery = `(() => {
         backdrop.dataset.wall = 'columns'
       })
     }
-    const wall = document.getElementById('photo-wall')
-    const frame = localStorage.getItem('alpine-frame')
+    const frame = localStorage.getItem('alpine-frame' + suffix)
     if (['oak', 'gilt'].includes(frame)) wall.dataset.frame = frame
   } catch {}
-  const { layout, saved } = (${readArrangement.toString()})(${JSON.stringify(Object.keys(titles))}, ${parseArrangement.toString()})
-  const wall = document.getElementById('photo-wall')
+  const { layout } = (${readArrangement.toString()})(${JSON.stringify(Object.keys(titles))}, ${parseArrangement.toString()}, suffix)
   wall.dataset.layout = layout.name
   for (const [key, value] of Object.entries(layout.style || {})) {
     wall.style.setProperty(key, value)
   }
-  const select = document.getElementById('photo-layout')
-  if (saved) {
-    const option = select.querySelector('[value="custom"]')
-    option.disabled = option.hidden = false
-  }
-  select.value = layout.name
-  ;(${offsetColumns.toString()})(wall)
+  offset(wall)
 })()`
 
 // Gatsby generates this manifest before compiling the HTML renderer.

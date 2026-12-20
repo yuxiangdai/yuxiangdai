@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 import { titles } from '../utils/arrangements'
+import galleryMode from '../utils/gallery-mode'
 
 const stops = [0, 6, 12, 18, 24]
 export const defaultBlur = 2
@@ -16,9 +17,11 @@ export const methods = {
 // Keep the first render identical to Gatsby's HTML, even with storage disabled.
 export const usePreference = (key, initial, choices) => {
   const [value, setValue] = useState(initial)
+  const { editor, suffix } = galleryMode()
   useEffect(() => {
+    if (!editor) return
     try {
-      const saved = localStorage.getItem(key)
+      const saved = localStorage.getItem(key + suffix)
       if (choices) {
         if (Object.keys(choices).includes(saved)) setValue(saved)
       } else if (
@@ -32,14 +35,14 @@ export const usePreference = (key, initial, choices) => {
     } catch {
       // The controls still work for this visit.
     }
-  }, [key, choices])
+  }, [key, choices, editor, suffix])
 
   return [
     value,
     (next) => {
       setValue(next)
       try {
-        localStorage.setItem(key, String(next))
+        localStorage.setItem(key + suffix, String(next))
       } catch {
         // Keep the setting in memory.
       }

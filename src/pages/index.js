@@ -6,9 +6,18 @@ import styled from 'styled-components'
 import Layout from '../components/layout'
 import photoIds from '../utils/photo-ids'
 import AlpineBackground from '../components/alpine-background'
-import { defaultStyle, previousStyle, presets } from '../utils/arrangements'
+import {
+  defaultStyle,
+  mobileStyles,
+  previousStyle,
+  presets,
+} from '../utils/arrangements'
 import useArrangement from '../components/use-arrangement'
 import Exhibition, { useExhibition } from '../components/exhibition'
+import useGalleryMode from '../components/use-gallery-mode'
+import { designFor } from '../utils/designs'
+
+const DesignReview = React.lazy(() => import('../components/design-review'))
 
 const serif = "'Crimson Text', Georgia, 'Times New Roman', serif"
 
@@ -76,6 +85,9 @@ const TopBar = styled.header`
 
   nav {
     display: flex;
+    margin-left: auto;
+    min-height: 44px;
+    align-items: center;
     gap: clamp(1.25rem, 2.2vw, 2.5rem);
   }
   a {
@@ -144,6 +156,7 @@ const Name = styled.h1`
 
 const Heading = styled.div`
   display: flex;
+  min-height: 40px;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
@@ -338,11 +351,11 @@ const PhotoWall = styled.div`
   figure[data-moving] {
     will-change: transform;
   }
-  figure a {
+  &[data-editor='true'] figure a {
     touch-action: none;
     -webkit-user-drag: none;
   }
-  img {
+  &[data-editor='true'] img {
     -webkit-user-drag: none;
   }
   &[data-editing='true'] a {
@@ -465,6 +478,17 @@ const PhotoWall = styled.div`
   &[data-layout='previous'] {
     ${previousStyle}
   }
+  @media (max-width: 760px) and (orientation: portrait) {
+    &[data-layout='default'][data-mobile='stagger'] {
+      ${mobileStyles.stagger}
+    }
+    &[data-layout='default'][data-mobile='panorama'] {
+      ${mobileStyles.panorama}
+    }
+    &[data-layout='default'][data-mobile='evergreen'] {
+      ${mobileStyles.evergreen}
+    }
+  }
   &[data-layout='default'],
   &[data-layout='previous'],
   &[data-layout='custom'] {
@@ -518,6 +542,40 @@ const Writing = styled.section`
   }
   #blog {
     position: absolute;
+  }
+  &[data-label='caption'] {
+    grid-template-columns: 1fr;
+    text-align: right;
+    padding-right: 0;
+    box-shadow: none;
+    background: transparent;
+    text-shadow: 0 1px 5px #081923;
+    gap: 0.15rem 0;
+    p {
+      color: #d4dedc;
+    }
+    h2 a {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.15em;
+    }
+  }
+  &[data-label='paper'] {
+    background: #eeeade;
+    color: #142e39;
+    p {
+      color: #40535a;
+    }
+  }
+  &[data-label='margin'] {
+    justify-self: start;
+    background: transparent;
+    box-shadow: none;
+    text-shadow: 0 1px 4px #081923;
+    border-left: 1px solid #f5f4ecb3;
+    p:first-of-type {
+      font-style: italic;
+    }
   }
 
   @media (max-width: 760px) {
@@ -574,18 +632,23 @@ const Footer = styled.footer`
     font-size: 0.85rem;
   }
   @media (max-width: 374px) {
-    min-height: 76px;
-    padding-top: 44px;
-    &:has(.instructions) {
-      padding-top: 0;
+    &[data-editor='true'] {
+      min-height: 76px;
+      padding-top: 44px;
+      &:has(.instructions) {
+        padding-top: 0;
+      }
     }
   }
 `
 
-const IndexPage = () => {
+const Home = ({ editor, preview, mobile }) => {
   const photos = useAlpinePhotos()
   const effects = useExhibition()
-  const arrangement = useArrangement(effects.frame)
+  const phone = designFor('mobile', mobile || preview)
+  const label = designFor('label', preview)
+  const study = preview ? '?preview=public' : ''
+  const arrangement = useArrangement(effects.frame, phone)
   const { layout, editing } = arrangement
   return (
     <Layout showHeader={false}>
@@ -596,10 +659,13 @@ const IndexPage = () => {
           content="Photography and writing by Yuxiang Dai."
         />
       </Helmet>
-      <PageShell data-editing={editing} onKeyDown={arrangement.onKeyDown}>
+      <PageShell
+        data-editing={editing}
+        onKeyDown={editor ? arrangement.onKeyDown : undefined}
+      >
         <SkipLink href="#writing">Skip to writing</SkipLink>
         <TopBar>
-          <Exhibition arrangement={arrangement} effects={effects} />
+          {editor && <Exhibition arrangement={arrangement} effects={effects} />}
           {editing ? (
             <EditActions>
               <button
@@ -624,40 +690,42 @@ const IndexPage = () => {
             </EditActions>
           ) : (
             <nav aria-label="Main navigation">
-              <Link to="/photos/">Photography</Link>
-              <Link to="/writing/">Writing</Link>
-              <Link to="/about/">About</Link>
+              <Link to={'/photos/' + study}>Photography</Link>
+              <Link to={'/writing/' + study}>Writing</Link>
+              <Link to={'/about/' + study}>About</Link>
             </nav>
           )}
         </TopBar>
         <Composition>
           <Heading>
             <Name>Yuxiang Dai</Name>
-            <button
-              type="button"
-              onClick={arrangement.toggle}
-              aria-controls="photo-wall"
-              aria-pressed={editing}
-            >
-              <svg
-                viewBox="0 0 20 20"
-                width="17"
-                height="17"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                aria-hidden="true"
+            {editor && (
+              <button
+                type="button"
+                onClick={arrangement.toggle}
+                aria-controls="photo-wall"
+                aria-pressed={editing}
               >
-                <path
-                  d={
-                    editing
-                      ? 'M3 10l5 5 9-11'
-                      : 'M10 1v18M1 10h18M7 4l3-3 3 3m0 12-3 3-3-3M4 7l-3 3 3 3m12 0 3-3-3-3'
-                  }
-                />
-              </svg>
-              {editing ? 'Done' : 'Arrange'}
-            </button>
+                <svg
+                  viewBox="0 0 20 20"
+                  width="17"
+                  height="17"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  aria-hidden="true"
+                >
+                  <path
+                    d={
+                      editing
+                        ? 'M3 10l5 5 9-11'
+                        : 'M10 1v18M1 10h18M7 4l3-3 3 3m0 12-3 3-3-3M4 7l-3 3 3 3m12 0 3-3-3-3'
+                    }
+                  />
+                </svg>
+                {editing ? 'Done' : 'Arrange'}
+              </button>
+            )}
           </Heading>
           <PhotoWall
             id="photo-wall"
@@ -665,6 +733,8 @@ const IndexPage = () => {
             data-frame={effects.frame}
             ref={arrangement.wall}
             data-layout={layout.name}
+            data-mobile={phone}
+            data-editor={editor}
             data-editing={editing}
             style={layout.style}
           >
@@ -697,11 +767,11 @@ const IndexPage = () => {
                   data-print={position}
                 >
                   <Link
-                    {...arrangement.photoEvents}
+                    {...(editor ? arrangement.photoEvents : {})}
                     aria-describedby={editing ? 'arrange-help' : undefined}
                     to={`/photos/?photo=${encodeURIComponent(
                       photoIds[photos[position].relativePath]
-                    )}`}
+                    )}${preview ? '&preview=public' : ''}`}
                   >
                     <AlpinePhoto
                       photo={photos[position]}
@@ -723,30 +793,43 @@ const IndexPage = () => {
               ))}
             </div>
           </PhotoWall>
-          <Writing id="writing" aria-labelledby="essay-title" tabIndex={-1}>
+          <Writing
+            id="writing"
+            data-label={label}
+            aria-labelledby="essay-title"
+            tabIndex={-1}
+          >
             <span id="blog" />
-            <p>Writing</p>
+            <p>
+              {label === 'paper' ? (
+                <time dateTime="2026-08-08">August 8, 2026</time>
+              ) : (
+                'Writing'
+              )}
+            </p>
             <h2 id="essay-title">
               <Link to="/blog/linear-and-sparse-attention/">
                 Linear and Sparse Attention
               </Link>
             </h2>
             <p>Featuring Kimi and DeepSeek</p>
-            <Link
-              className="read-essay"
-              to="/blog/linear-and-sparse-attention/"
-            >
-              Read <span aria-hidden="true">→</span>
-            </Link>
+            {label !== 'caption' && (
+              <Link
+                className="read-essay"
+                to="/blog/linear-and-sparse-attention/"
+              >
+                Read <span aria-hidden="true">→</span>
+              </Link>
+            )}
           </Writing>
         </Composition>
         <AlpineBackground
-          adjustable
+          adjustable={!!editor}
           tiles={effects.wall === 'tiles'}
           water={effects.water === 'on'}
           onUnavailable={effects.setUnavailable}
         />
-        <Footer>
+        <Footer data-editor={editor}>
           {editing ? (
             <div className="instructions" id="arrange-help">
               {arrangement.manualLink ? (
@@ -785,4 +868,14 @@ const IndexPage = () => {
   )
 }
 
-export default IndexPage
+export default function IndexPage() {
+  const mode = useGalleryMode()
+  if (mode.compare) {
+    return (
+      <React.Suspense fallback={null}>
+        <DesignReview initial={mode.compare} />
+      </React.Suspense>
+    )
+  }
+  return <Home {...mode} />
+}

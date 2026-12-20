@@ -146,6 +146,11 @@ const Panel = styled.div`
     justify-content: space-between;
     font-size: 0.87rem;
   }
+  .compare {
+    font-size: 0.92rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
   .reset {
     color: #c6d4d6;
   }
@@ -242,6 +247,9 @@ const Exhibition = ({ effects, arrangement }) => {
               Tiles and ripples couldn’t load. Reload to try again.
             </p>
           )}
+          <a className="compare" href="/?compare=mobile" target="_top">
+            Compare designs
+          </a>
           <div className="actions">
             <button type="button" className="reset" onClick={reset}>
               Reset effects

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import offsetColumns from '../utils/offset-columns'
+import galleryMode from '../utils/gallery-mode'
 import {
   titles,
   parseArrangement,
@@ -9,7 +10,12 @@ import {
 const keys = Object.keys(titles)
 const useBeforePaint =
   typeof window === 'undefined' ? useEffect : useLayoutEffect
-const read = () => readArrangement(keys, parseArrangement)
+const read = () => {
+  const { editor, suffix } = galleryMode()
+  return editor
+    ? readArrangement(keys, parseArrangement, suffix)
+    : { layout: parseArrangement('default', keys), saved: null }
+}
 const round = (value) => Math.round(value * 100) / 100
 const directions = {
   ArrowLeft: [-1, 0],
@@ -108,8 +114,9 @@ function editPrint(figure, wall, layout, corner) {
   }
 }
 
-export default function useArrangement(frame) {
+export default function useArrangement(frame, mobile) {
   const [{ layout, saved }, setChoice] = useState(read)
+  const measureWidths = layout.name === 'custom' || mobile === 'evergreen'
   const [widths, setWidths] = useState(null)
   const [editing, setEditing] = useState(false)
   const [steps, setSteps] = useState([])
@@ -124,7 +131,7 @@ export default function useArrangement(frame) {
     const observer = new ResizeObserver(() => {
       // Update responsive sources after a committed edit or viewport change,
       // without fetching intermediate sizes as a corner moves.
-      if (layout.name === 'custom') {
+      if (measureWidths) {
         const sizes = {}
         for (const print of element.querySelectorAll('figure')) {
           const { width } = print.getBoundingClientRect()
@@ -136,9 +143,12 @@ export default function useArrangement(frame) {
     })
     observer.observe(element)
     return () => observer.disconnect()
-  }, [layout, frame])
+  }, [layout, frame, mobile])
 
   useEffect(() => {
+    const mode = galleryMode()
+    if (!mode.editor) return
+    if (mode.mobile && window.top !== window) setEditing(true)
     const restore = () => {
       setChoice(read())
       setSteps([])
@@ -156,8 +166,9 @@ export default function useArrangement(frame) {
     setChoice({ layout: next, saved: custom ? next : saved })
     setManualLink('')
     try {
-      if (custom) localStorage.setItem('alpine-custom', next.code)
-      localStorage.setItem('alpine-layout', next.name)
+      const { suffix } = galleryMode()
+      if (custom) localStorage.setItem('alpine-custom' + suffix, next.code)
+      localStorage.setItem('alpine-layout' + suffix, next.name)
       setStatus(custom ? 'Saved on this device' : '')
     } catch {
       setStatus('Copy the layout to keep it')
@@ -180,6 +191,7 @@ export default function useArrangement(frame) {
     const url =
       window.location.origin +
       window.location.pathname +
+      window.location.search +
       '#layout=' +
       layout.code
     try {
@@ -292,7 +304,7 @@ export default function useArrangement(frame) {
   }
   return {
     layout,
-    widths: layout.name === 'custom' ? widths : null,
+    widths: measureWidths ? widths : null,
     saved,
     choose,
     undo,

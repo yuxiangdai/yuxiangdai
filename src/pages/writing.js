@@ -44,6 +44,22 @@ const Essay = styled.article`
     text-underline-offset: 0.2em;
   }
 
+  [data-page] & {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.8rem;
+    h2 {
+      max-width: 16ch;
+      font-size: clamp(2rem, 5vw, 4.2rem);
+    }
+  }
+  [data-page='open'] & {
+    margin-top: clamp(3rem, 12svh, 7rem);
+    margin-left: 12%;
+    h2 {
+      font-size: clamp(2.3rem, 6vw, 4.6rem);
+    }
+  }
+
   @media (max-width: 640px) {
     grid-template-columns: 1fr;
   }
